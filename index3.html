@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Экзопланеты — Slots в деле</title>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: radial-gradient(circle at 20% 30%, #0b0d1a, #020412);
+      color: #e0e0ff;
+      min-height: 100vh;
+      padding: 2rem 1.5rem;
+    }
+    .app-container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    h1 {
+      text-align: center;
+      font-size: 2.5rem;
+      margin-bottom: 2rem;
+      background: linear-gradient(135deg, #a78bfa, #60a5fa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 1.5rem;
+      overflow: hidden;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(167, 139, 250, 0.4);
+    }
+    .card-header {
+      padding: 1.2rem 1.5rem 0.5rem;
+      font-size: 1.3rem;
+      font-weight: 600;
+      color: #c4b5fd;
+    }
+    .card-image {
+      width: 100%;
+      display: block;
+      max-height: 180px;
+      object-fit: cover;
+      opacity: 0.85;
+    }
+    .card-body {
+      padding: 1rem 1.5rem;
+      line-height: 1.5;
+      color: #ccd0fc;
+    }
+    .card-footer {
+      padding: 0.8rem 1.5rem 1.2rem;
+      display: flex;
+      gap: 0.8rem;
+      justify-content: flex-end;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.8rem;
+      margin-top: 1.5rem;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+    .modal-box {
+      background: #151933;
+      border-radius: 1.2rem;
+      padding: 2rem;
+      max-width: 480px;
+      width: 90%;
+      border: 1px solid #2e3252;
+    }
+    .modal-body {
+      margin: 1rem 0 1.5rem;
+    }
+
+    .list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+      margin-top: 1rem;
+    }
+    .list-item {
+      background: rgba(255,255,255,0.04);
+      padding: 0.75rem 1.2rem;
+      border-radius: 0.9rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .btn {
+      background: rgba(167,139,250,0.15);
+      border: 1px solid #7c6ac9;
+      color: #c4b5fd;
+      padding: 0.4rem 1rem;
+      border-radius: 2rem;
+      cursor: pointer;
+      font-weight: 500;
+      transition: 0.2s;
+    }
+    .btn:hover {
+      background: rgba(167,139,250,0.25);
+    }
+    .btn-close {
+      background: transparent;
+      border: none;
+      color: #aaa;
+      font-size: 1.3rem;
+      cursor: pointer;
+    }
+    .badge {
+      background: #60a5fa20;
+      color: #93c5fd;
+      padding: 0.2rem 0.8rem;
+      border-radius: 1rem;
+      font-size: 0.85rem;
+    }
+    hr {
+      border-color: #2e3252;
+      margin: 1.5rem 0 1rem;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="app-container">
+      <h1>🪐 Открытые экзопланеты</h1>
+
+      <section>
+        <h2 style="color:#a78bfa; margin-bottom:0.8rem;">🔭 Карточки (именованные слоты)</h2>
+        <div class="grid">
+          <planet-card v-for="planet in planets" :key="planet.name">
+            <template #header>
+              {{ planet.name }}
+            </template>
+            <template #image>
+              <img :src="planet.image" :alt="planet.name" class="card-image">
+            </template>
+            <p><strong>Тип:</strong> {{ planet.type }}</p>
+            <p style="margin-top:0.4rem">{{ planet.description }}</p>
+            <template #footer>
+              <button class="btn" @click="openModal(planet)">Подробнее</button>
+            </template>
+          </planet-card>
+        </div>
+      </section>
+
+      <section style="margin-top:3rem;">
+        <h2 style="color:#a78bfa;">📋 Список (scoped slot)</h2>
+        <reusable-list :items="planets">
+          <template #default="{ item, index }">
+            <li class="list-item">
+              <span>
+                <span style="color:#a78bfa;">{{ index + 1 }}.</span>
+                <strong>{{ item.name }}</strong> — {{ item.type }}
+              </span>
+              <span class="badge">{{ item.distance }} св. лет</span>
+            </li>
+          </template>
+        </reusable-list>
+      </section>
+
+      <app-modal v-if="selectedPlanet" @close="selectedPlanet = null">
+        <template #default>
+          <h3 style="color:#c4b5fd;">{{ selectedPlanet.name }}</h3>
+          <div class="modal-body">
+            <p><strong>Тип:</strong> {{ selectedPlanet.type }}</p>
+            <p><strong>Расстояние:</strong> {{ selectedPlanet.distance }} световых лет</p>
+            <p style="margin-top:0.8rem">{{ selectedPlanet.longDescription }}</p>
+          </div>
+        </template>
+        <template #footer>
+          <button class="btn" @click="selectedPlanet = null">Закрыть</button>
+        </template>
+      </app-modal>
+
+      <hr>
+      <p style="text-align:center; color:#6366f1; font-size:0.9rem;">
+        ⚡ Проект демонстрирует <strong>слоты</strong>, <strong>именованные слоты</strong> и <strong>scoped slots</strong> из курса VueSchool
+      </p>
+    </div>
+  </div>
+
+  <script>
+    const { createApp } = Vue;
+
+    const app = createApp({
+      data() {
+        return {
+          selectedPlanet: null,
+          planets: [
+            {
+              name: 'Кеплер-186f',
+              type: 'Земного типа',
+              distance: 500,
+              image: 'https://images.unsplash.com/photo-1614732414444-096e5f1122d5?w=400&h=200&fit=crop',
+              description: 'Первая планета размером с Землю в обитаемой зоне другой звезды.',
+              longDescription: 'Kepler-186f находится в созвездии Лебедя и вращается вокруг красного карлика. Она получает примерно 1/3 энергии, которую Земля получает от Солнца.'
+            },
+            {
+              name: 'Проксима Центавра b',
+              type: 'Скалистая',
+              distance: 4.24,
+              image: 'https://images.unsplash.com/photo-1444703686981-a3abbc4d4fe3?w=400&h=200&fit=crop',
+              description: 'Ближайшая к нам экзопланета в зоне обитаемости.',
+              longDescription: 'Расположена в системе Проксимы Центавра. Масса примерно в 1.3 раза больше земной, год длится 11.2 земных дня.'
+            },
+            {
+              name: 'TRAPPIST-1e',
+              type: 'Земного типа',
+              distance: 39,
+              image: 'https://images.unsplash.com/photo-1545156521-77bd85671d30?w=400&h=200&fit=crop',  // ← обновлённая ссылка
+              description: 'Одна из семи планет системы TRAPPIST-1 в обитаемой зоне.',
+              longDescription: 'Планета имеет плотность, близкую к земной, и, вероятно, содержит воду в жидком виде на поверхности.'
+            }
+          ]
+        };
+      },
+      methods: {
+        openModal(planet) {
+          this.selectedPlanet = planet;
+        }
+      }
+    });
+
+    app.component('planet-card', {
+      template: `
+        <div class="card">
+          <div class="card-header">
+            <slot name="header">Название планеты</slot>
+          </div>
+          <slot name="image"></slot>
+          <div class="card-body">
+            <slot>Основное описание отсутствует</slot>
+          </div>
+          <div class="card-footer">
+            <slot name="footer"></slot>
+          </div>
+        </div>
+      `
+    });
+
+    app.component('reusable-list', {
+      props: ['items'],
+      template: `
+        <ul class="list">
+          <template v-for="(item, index) in items" :key="item.name">
+            <slot :item="item" :index="index"></slot>
+          </template>
+        </ul>
+      `
+    });
+
+    app.component('app-modal', {
+      emits: ['close'],
+      template: `
+        <div class="modal-backdrop" @click.self="$emit('close')">
+          <div class="modal-box">
+            <div style="display: flex; justify-content: flex-end;">
+              <button class="btn-close" @click="$emit('close')">&times;</button>
+            </div>
+            <slot>Контент модального окна</slot>
+            <div style="margin-top: 1rem;">
+              <slot name="footer"></slot>
+            </div>
+          </div>
+        </div>
+      `
+    });
+
+    app.mount('#app');
+  </script>
+</body>
+</html>
